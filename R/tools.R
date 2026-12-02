@@ -79,7 +79,7 @@ tidyllm_tool <- function(.f, .description = character(0), ...) {
   }
   
   # Extract function arguments and required ones
-  fn_args <- rlang::fn_fmls(.f)
+  fn_args <- as.list(rlang::fn_fmls(.f))
   required_args <- names(purrr::keep(fn_args, ~ identical(., rlang::missing_arg())))
   if (formula_flag==TRUE) {
     required_args <- ".x"

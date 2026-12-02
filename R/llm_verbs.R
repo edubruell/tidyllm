@@ -92,10 +92,10 @@ create_provider_function <- function(.name, ..., .media = character(), .embed_me
   }
   
   # Capture the arguments used in the provider function
-  supported_args <- purrr::map(function_map, formals) |> 
+  supported_args <- purrr::map(function_map, \(f) as.list(formals(f))) |> 
     purrr::map(names)
   supported_defaults <- purrr::map(function_map, function(f) {
-    purrr::map_chr(formals(f), function(d) {
+    purrr::map_chr(as.list(formals(f)), function(d) {
       if (rlang::is_missing(d)) NA_character_ else paste(deparse(d), collapse = " ")
     })
   })
