@@ -2,6 +2,8 @@
 
 ## tidyllm 0.8.0
 
+CRAN release: 2026-11-16
+
 This release adds
 [`decide()`](https://edubruell.github.io/tidyllm/reference/decide.md), a
 verb for decision models that answer fixed questions with a probability,
