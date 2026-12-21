@@ -237,6 +237,7 @@ prepare_mistral_request <- function(
     frequency_penalty = .frequency_penalty,
     logit_bias = .logit_bias,
     max_tokens = .max_tokens,  # Note: This might also need to be max_tokens not max_completion_tokens
+    min_tokens = .min_tokens,
     presence_penalty = .presence_penalty,
     response_format = response_format,
     random_seed = .seed,  # Note: Mistral uses random_seed not seed
