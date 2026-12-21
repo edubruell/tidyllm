@@ -126,3 +126,17 @@ test_that("ollama_embedding returns expected response", {
     
   },simplify = FALSE)
 })
+
+test_that("send_ollama_batch applies .timeout to every request", {
+  requests <- send_ollama_batch(
+    list(llm_message("Write a haiku about Mannheim"),
+         llm_message("Write a haiku about Stuttgart")),
+    .timeout = 7,
+    .dry_run = TRUE
+  )
+
+  expect_length(requests, 2)
+  purrr::walk(requests, function(req) {
+    expect_equal(req$options$timeout_ms, 7000)
+  })
+})
