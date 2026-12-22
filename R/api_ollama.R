@@ -814,7 +814,7 @@ ollama_download_model <- function(.model, .ollama_server = "http://localhost:114
   
   # Prepare the callback function for handling stream data
   callback_modeldownload_stream <- function(.stream, progress_bar) {
-    line <- rawToChar(.stream)
+    line <- .stream
     line <- trimws(line)
     
     # Ignore empty lines
@@ -846,11 +846,17 @@ ollama_download_model <- function(.model, .ollama_server = "http://localhost:114
   }
   
   # Build and perform the request
-  request <- httr2::request(.ollama_server) |>
+  resp <- httr2::request(.ollama_server) |>
     httr2::req_url_path("/api/pull") |>
     httr2::req_body_json(list(name = .model)) |>
-    httr2::req_perform_stream(function(.stream) callback_modeldownload_stream(.stream, progress_bar),
-                              buffer_kb = 0.05, round = "line")
+    httr2::req_perform_connection()
+  on.exit(close(resp), add = TRUE)
+
+  while (!httr2::resp_stream_is_complete(resp)) {
+    for (line in httr2::resp_stream_lines(resp)) {
+      callback_modeldownload_stream(line, progress_bar)
+    }
+  }
   
   cli::cli_progress_done(id = progress_bar)
   invisible(NULL)

@@ -531,15 +531,14 @@ llamacpp_download_model <- function(.repo,
   con <- file(dest, "wb")
   on.exit({ close(con); cli::cli_progress_done(id = progress_bar) }, add = TRUE)
 
-  httr2::request(url) |>
+  resp <- httr2::request(url) |>
     httr2::req_timeout(.timeout) |>
-    httr2::req_perform_stream(
-      callback = function(chunk) {
-        writeBin(chunk, con)
-        TRUE
-      },
-      buffer_kb = 512
-    )
+    httr2::req_perform_connection()
+  on.exit(close(resp), add = TRUE)
+
+  while (!httr2::resp_stream_is_complete(resp)) {
+    writeBin(httr2::resp_stream_raw(resp, kb = 512), con)
+  }
 
   invisible(dest)
 }
