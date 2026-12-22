@@ -50,7 +50,8 @@ mistral_chat(
 
 \item{.top_p}{An alternative to sampling with temperature, called nucleus sampling.}
 
-\item{.min_tokens}{The minimum number of tokens to generate in the completion. Must be \verb{>= 0} (optional).}
+\item{.min_tokens}{The minimum number of tokens to generate in the completion. Must be \verb{>= 0} (optional).
+Many Mistral models do not support this and return an error.}
 
 \item{.max_tokens}{An upper bound for the number of tokens that can be generated for a completion.}
 

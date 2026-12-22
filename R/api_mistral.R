@@ -269,6 +269,7 @@ prepare_mistral_request <- function(
 #' @param .temperature What sampling temperature to use, between 0 and 2. Higher values make the output more random.
 #' @param .top_p An alternative to sampling with temperature, called nucleus sampling.
 #' @param .min_tokens The minimum number of tokens to generate in the completion. Must be `>= 0` (optional).
+#'   Many Mistral models do not support this and return an error.
 #' @param .max_tokens An upper bound for the number of tokens that can be generated for a completion.
 #' @param .tools Either a single TOOL object or a list of TOOL objects representing the available functions for tool calls.
 #' @param .tool_choice A character string specifying the tool-calling behavior; valid values are "none", "auto", or "required".
@@ -528,6 +529,7 @@ mistral_embedding <- function(.input,
 #' @param .top_p Nucleus sampling parameter, between `0.0` and `1.0` (default: `1`).
 #' @param .max_tokens The maximum number of tokens to generate in the completion (default: `1024`).
 #' @param .min_tokens The minimum number of tokens to generate (optional).
+#'   Many Mistral models do not support this and reject requests that set it.
 #' @param .frequency_penalty Numeric value (or NULL) for frequency penalty.
 #' @param .logit_bias A named list modifying the likelihood of specific tokens (or NULL).
 #' @param .presence_penalty Numeric value (or NULL) for presence penalty.

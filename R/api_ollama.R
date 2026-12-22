@@ -593,7 +593,7 @@ ollama_embed_item <- function(.item, .prefix = "") {
 #' requests quicker than many individual chat requests.
 #'
 #' @param .llms A list of LLMMessage objects containing conversation histories.
-#' @param .model Character string specifying the Ollama model to use (default: "qwen3-vl")
+#' @param .model Character string specifying the Ollama model to use (default: "qwen3.5:4b")
 #' @param .stream Logical; whether to stream the response (default: FALSE)
 #' @param .seed Integer; seed for reproducible generation (default: NULL)
 #' @param .json_schema A JSON schema object as R list to enforce the output structure (default: NULL)
@@ -612,10 +612,14 @@ ollama_embed_item <- function(.item, .prefix = "") {
 #' @param .stop Character; custom stop sequence(s) (default: NULL)
 #' @param .keep_alive Character; How long should the ollama model be kept in memory after request (default: NULL - 5 Minutes)
 #' @param .ollama_server String; Ollama API endpoint (default: "http://localhost:11434")
-#' @param .timeout Integer; API request timeout in seconds (default: 120)
+#' @param .timeout Integer; timeout for each request in seconds (default: NULL, no limit). Ollama queues
+#'   the requests of a batch, and waiting time counts, so allow enough time for the queue.
 #' @param .dry_run Logical; if TRUE, returns request object without execution (default: FALSE)
 #'
 #' @return A list of updated `LLMMessage` objects, each with the assistant's response added if successful.
+#'   A request that fails, for example because it timed out, leaves its error in that element's place
+#'   and gives a warning; the other replies are kept. If every request fails, the function stops with
+#'   the first error.
 #'
 #' @details
 #' The function provides extensive control over the generation process through various parameters:
@@ -645,7 +649,7 @@ send_ollama_batch <- function(.llms,
                         .tfs_z = NULL,
                         .stop = NULL,
                         .ollama_server = "http://localhost:11434",
-                        .timeout = 120,
+                        .timeout = NULL,
                         .keep_alive = NULL,
                         .dry_run = FALSE) {
 
@@ -669,7 +673,7 @@ send_ollama_batch <- function(.llms,
     "Input .repeat_penalty must be positive numeric if provided" = is.null(.repeat_penalty) || (is.numeric(.repeat_penalty) && .repeat_penalty > 0),
     "Input .tfs_z must be positive numeric if provided" = is.null(.tfs_z) || (is.numeric(.tfs_z) && .tfs_z > 0),
     "Input .stop must be character if provided" = is.null(.stop) || is.character(.stop),
-    "Input .timeout must be a positive integer (seconds)" = is_integer_valued(.timeout) && .timeout > 0,
+    "Input .timeout must be a positive integer (seconds) if provided" = is.null(.timeout) || (is_integer_valued(.timeout) && .timeout > 0),
     "Input .keep_alive must be character" =  is.null(.keep_alive) ||  is.character(.keep_alive),
     "Input .dry_run must be logical" = is.logical(.dry_run)
   ) |>
@@ -731,8 +735,9 @@ send_ollama_batch <- function(.llms,
     # Build the request
     request <- httr2::request(.ollama_server) |>
       httr2::req_url_path("/api/chat") |>
-      httr2::req_body_json(ollama_request_body) |>
-      httr2::req_timeout(.timeout)
+      httr2::req_body_json(ollama_request_body)
+
+    if (is.null(.timeout)) request else httr2::req_timeout(request, .timeout)
   })
   
 
@@ -742,20 +747,32 @@ send_ollama_batch <- function(.llms,
   }
   
   ollama_responses <- ollama_requests |>
-    httr2::req_perform_parallel()
-  
+    httr2::req_perform_parallel(on_error = "continue")
+
   updated_llms <- lapply(seq_along(.llms), function(i) {
-    response_content <- httr2::resp_body_json(ollama_responses[[i]])
-    
-    meta <- extract_metadata(api_obj,response_content)
-    chat_content <- parse_chat_response(api_obj,response_content)
-    add_message(.llm     = .llms[[i]],
-                .role    = "assistant", 
-                .content = chat_content, 
-                .json    = json,
-                .meta    = meta)
+    response <- ollama_responses[[i]]
+    if (!inherits(response, "httr2_response")) return(response)
+
+    tryCatch({
+      response_content <- httr2::resp_body_json(response)
+      add_message(.llm     = .llms[[i]],
+                  .role    = "assistant",
+                  .content = parse_chat_response(api_obj, response_content),
+                  .json    = json,
+                  .meta    = extract_metadata(api_obj, response_content))
+    }, error = function(e) e)
   })
-  
+  names(updated_llms) <- names(.llms)
+
+  failed <- !vapply(updated_llms, S7_inherits, logical(1), LLMMessage)
+  if (length(failed) > 0 && all(failed)) rlang::cnd_signal(updated_llms[[1]])
+  if (any(failed)) {
+    warning(sprintf(
+      "%d of %d requests failed; those elements hold the condition rather than an LLMMessage.",
+      sum(failed), length(failed)
+    ), call. = FALSE)
+  }
+
   return(updated_llms)
 }
 

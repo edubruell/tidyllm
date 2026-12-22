@@ -24,6 +24,9 @@ Useful links:
 Other contributors:
 \itemize{
   \item Jia Zhang [contributor]
+  \item Hadley Wickham [contributor]
+  \item Michael Scharkow [contributor]
+  \item Abhishek Acharya [contributor]
 }
 
 }

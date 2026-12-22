@@ -43,7 +43,8 @@ send_mistral_batch(
 
 \item{.max_tokens}{The maximum number of tokens to generate in the completion (default: \code{1024}).}
 
-\item{.min_tokens}{The minimum number of tokens to generate (optional).}
+\item{.min_tokens}{The minimum number of tokens to generate (optional).
+Many Mistral models do not support this and reject requests that set it.}
 
 \item{.frequency_penalty}{Numeric value (or NULL) for frequency penalty.}
 

@@ -24,7 +24,7 @@ send_ollama_batch(
   .tfs_z = NULL,
   .stop = NULL,
   .ollama_server = "http://localhost:11434",
-  .timeout = 120,
+  .timeout = NULL,
   .keep_alive = NULL,
   .dry_run = FALSE
 )
@@ -32,7 +32,7 @@ send_ollama_batch(
 \arguments{
 \item{.llms}{A list of LLMMessage objects containing conversation histories.}
 
-\item{.model}{Character string specifying the Ollama model to use (default: "qwen3-vl")}
+\item{.model}{Character string specifying the Ollama model to use (default: "qwen3.5:4b")}
 
 \item{.stream}{Logical; whether to stream the response (default: FALSE)}
 
@@ -68,7 +68,8 @@ send_ollama_batch(
 
 \item{.ollama_server}{String; Ollama API endpoint (default: "http://localhost:11434")}
 
-\item{.timeout}{Integer; API request timeout in seconds (default: 120)}
+\item{.timeout}{Integer; timeout for each request in seconds (default: NULL, no limit). Ollama queues
+the requests of a batch, and waiting time counts, so allow enough time for the queue.}
 
 \item{.keep_alive}{Character; How long should the ollama model be kept in memory after request (default: NULL - 5 Minutes)}
 
@@ -76,6 +77,9 @@ send_ollama_batch(
 }
 \value{
 A list of updated \code{LLMMessage} objects, each with the assistant's response added if successful.
+A request that fails, for example because it timed out, leaves its error in that element's place
+and gives a warning; the other replies are kept. If every request fails, the function stops with
+the first error.
 }
 \description{
 This function creates and submits a batch of messages to the Ollama API

@@ -1,3 +1,13 @@
+# tidyllm 0.8.1 (development version)
+
+A small maintenance release that fixes a warning in the CRAN checks, two arguments that had no effect and lost replies in Ollama batches.
+
+* Installing tidyllm and defining tools with `tidyllm_tool()` no longer trigger a deprecation warning with current versions of purrr (thanks to Hadley Wickham, #62).
+* `send_ollama_batch()` now applies `.timeout` to each request; before, the argument was ignored (thanks to Abhishek Acharya, #65). The default is now `NULL`, no limit, which is how batches ran so far. Time spent waiting in the Ollama queue counts towards the timeout.
+* One failed request no longer discards a whole `send_ollama_batch()`. The failed element holds the error, as in `parallel_chat()`, and the other replies are kept. The result also keeps the names of the input list.
+* `ollama_download_model()` and `llamacpp_download_model()` no longer use an httr2 function that the next httr2 release deprecates (thanks to Hadley Wickham, #63).
+* `mistral_chat()` and `send_mistral_batch()` now send `.min_tokens` to Mistral; before, the argument was ignored (thanks to Abhishek Acharya, #64). Many Mistral models do not support it and reject requests that set it.
+
 # tidyllm 0.8.0
 
 This release adds `decide()`, a verb for decision models that answer fixed questions with a probability, and `jev()`, a provider for them. It also moves defaults to current provider APIs and removes Perplexity as a provider. It includes the changes of 0.7.2, which reached GitHub only.

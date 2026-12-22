@@ -140,3 +140,12 @@ test_that("send_ollama_batch applies .timeout to every request", {
     expect_equal(req$options$timeout_ms, 7000)
   })
 })
+
+test_that("send_ollama_batch sets no timeout by default", {
+  requests <- send_ollama_batch(
+    list(llm_message("Write a haiku about Mannheim")),
+    .dry_run = TRUE
+  )
+
+  expect_null(requests[[1]]$options$timeout_ms)
+})
