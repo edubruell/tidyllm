@@ -169,3 +169,20 @@ test_that("mistral parses a chunked blocking response to plain text", {
   api <- api_mistral(short_name = "mistral", long_name = "Mistral", api_key_env_var = "MISTRAL_API_KEY")
   expect_identical(parse_chat_response(api, body), "pong")
 })
+
+test_that("mistral chat sends .min_tokens as min_tokens in the request body", {
+  request <- llm_message("Write a poem about the Gallic Rooster") |>
+    chat(mistral(.min_tokens = 5, .dry_run = TRUE))
+
+  expect_equal(request$body$data$min_tokens, 5)
+})
+
+test_that("mistral batch lines carry .min_tokens as min_tokens", {
+  jsonl_lines <- send_batch(list(llm_message("Write a haiku about Mannheim")),
+                            mistral(.min_tokens = 5),
+                            .model = "mistral_large",
+                            .dry_run = TRUE)
+
+  parsed <- jsonlite::fromJSON(jsonl_lines[[1]])
+  expect_equal(parsed$body$min_tokens, 5)
+})
