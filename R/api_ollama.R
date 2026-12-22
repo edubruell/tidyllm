@@ -731,7 +731,8 @@ send_ollama_batch <- function(.llms,
     # Build the request
     request <- httr2::request(.ollama_server) |>
       httr2::req_url_path("/api/chat") |>
-      httr2::req_body_json(ollama_request_body)
+      httr2::req_body_json(ollama_request_body) |>
+      httr2::req_timeout(.timeout)
   })
   
 
