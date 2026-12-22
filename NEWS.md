@@ -5,6 +5,8 @@ A small maintenance release that fixes a warning in the CRAN checks, two argumen
 * Installing tidyllm and defining tools with `tidyllm_tool()` no longer trigger a deprecation warning with current versions of purrr (thanks to Hadley Wickham, #62).
 * `send_ollama_batch()` now applies `.timeout` to each request; before, the argument was ignored (thanks to Abhishek Acharya, #65). The default is now `NULL`, no limit, which is how batches ran so far. Time spent waiting in the Ollama queue counts towards the timeout.
 * One failed request no longer discards a whole `send_ollama_batch()`. The failed element holds the error, as in `parallel_chat()`, and the other replies are kept. The result also keeps the names of the input list.
+* Errors from `send_ollama_batch()` and `ollama_download_model()` now include Ollama's own explanation, such as a missing model. Before, a batch showed only the HTTP status and a failed download stopped with "argument is of length zero".
+* `send_ollama_batch(.stream = TRUE)` now stops at once with a clear message. It never worked, because a batch cannot stream.
 * `ollama_download_model()` and `llamacpp_download_model()` no longer use an httr2 function that the next httr2 release deprecates (thanks to Hadley Wickham, #63).
 * `mistral_chat()` and `send_mistral_batch()` now send `.min_tokens` to Mistral; before, the argument was ignored (thanks to Abhishek Acharya, #64). Many Mistral models do not support it and reject requests that set it.
 

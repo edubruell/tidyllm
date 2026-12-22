@@ -149,3 +149,10 @@ test_that("send_ollama_batch sets no timeout by default", {
 
   expect_null(requests[[1]]$options$timeout_ms)
 })
+
+test_that("send_ollama_batch refuses to stream", {
+  expect_error(
+    send_ollama_batch(list(llm_message("Hi")), .stream = TRUE, .dry_run = TRUE),
+    "cannot stream"
+  )
+})

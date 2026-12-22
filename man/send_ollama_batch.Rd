@@ -34,7 +34,7 @@ send_ollama_batch(
 
 \item{.model}{Character string specifying the Ollama model to use (default: "qwen3.5:4b")}
 
-\item{.stream}{Logical; whether to stream the response (default: FALSE)}
+\item{.stream}{Logical; must be FALSE (the default), because a batch cannot stream its replies}
 
 \item{.seed}{Integer; seed for reproducible generation (default: NULL)}
 

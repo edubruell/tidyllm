@@ -585,6 +585,21 @@ ollama_embed_item <- function(.item, .prefix = "") {
 }
 
 
+#' Show Ollama's own explanation when a request fails
+#'
+#' httr2 reports only the HTTP status; Ollama puts the reason in the body.
+#'
+#' @param .request An httr2 request.
+#' @return The request with Ollama's message added to its HTTP errors.
+#' @noRd
+ollama_req_error <- function(.request) {
+  httr2::req_error(.request, body = function(resp) {
+    tryCatch(body_error_message(httr2::resp_body_json(resp, check_type = FALSE)),
+             error = function(e) NULL)
+  })
+}
+
+
 #' Send a Batch of Messages to Ollama API
 #'
 #' This function creates and submits a batch of messages to the Ollama API
@@ -594,7 +609,7 @@ ollama_embed_item <- function(.item, .prefix = "") {
 #'
 #' @param .llms A list of LLMMessage objects containing conversation histories.
 #' @param .model Character string specifying the Ollama model to use (default: "qwen3.5:4b")
-#' @param .stream Logical; whether to stream the response (default: FALSE)
+#' @param .stream Logical; must be FALSE (the default), because a batch cannot stream its replies
 #' @param .seed Integer; seed for reproducible generation (default: NULL)
 #' @param .json_schema A JSON schema object as R list to enforce the output structure (default: NULL)
 #' @param .temperature Float between 0-2; controls randomness in responses (default: NULL)
@@ -657,7 +672,7 @@ send_ollama_batch <- function(.llms,
   c(
     ".llms must be a list of LLMMessage objects" = is.list(.llms) && all(sapply(.llms, S7_inherits, LLMMessage)),
     "Input .model must be a string" = is.character(.model),
-    "Input .stream must be logical if provided" = is.logical(.stream),
+    "send_ollama_batch() cannot stream replies. Leave .stream at FALSE, or use chat() with .stream = TRUE" = isFALSE(.stream),
     "Input .json_schema must be NULL or a list" = is.null(.json_schema) | is.list(.json_schema),
     "Input .temperature must be numeric between 0 and 2 if provided" = is.null(.temperature) || (is.numeric(.temperature) && .temperature >= 0 && .temperature <= 2),
     "Input .seed must be an integer-valued numeric if provided" = is.null(.seed) || is_integer_valued(.seed),
@@ -735,7 +750,8 @@ send_ollama_batch <- function(.llms,
     # Build the request
     request <- httr2::request(.ollama_server) |>
       httr2::req_url_path("/api/chat") |>
-      httr2::req_body_json(ollama_request_body)
+      httr2::req_body_json(ollama_request_body) |>
+      ollama_req_error()
 
     if (is.null(.timeout)) request else httr2::req_timeout(request, .timeout)
   })
@@ -849,6 +865,10 @@ ollama_download_model <- function(.model, .ollama_server = "http://localhost:114
       return(TRUE)
     }
     
+    if (!is.null(stream_content$error)) {
+      stop("Ollama could not download the model: ", stream_content$error, call. = FALSE)
+    }
+    
     # Show a progress bar for the download 
     if (stringr::str_detect(stream_content$status, "pulling")) {
       if (!is.null(stream_content$total) && !is.null(stream_content$completed) &&
@@ -866,6 +886,7 @@ ollama_download_model <- function(.model, .ollama_server = "http://localhost:114
   resp <- httr2::request(.ollama_server) |>
     httr2::req_url_path("/api/pull") |>
     httr2::req_body_json(list(name = .model)) |>
+    ollama_req_error() |>
     httr2::req_perform_connection()
   on.exit(close(resp), add = TRUE)
 
