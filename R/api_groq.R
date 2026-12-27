@@ -739,7 +739,16 @@ fetch_groq_batch <- function(.llms,
   
   api_key <- get_api_key(api_obj, .dry_run)
   
-  batch_status <- check_groq_batch(.batch_id = .batch_id)
+  batch_status <- check_groq_batch(.batch_id = .batch_id,
+                                   .api_url = .api_url,
+                                   .dry_run = .dry_run,
+                                   .max_tries = .max_tries,
+                                   .timeout = .timeout)
+  
+  # If .dry_run is TRUE, return the request object for inspection
+  if (.dry_run) {
+    return(batch_status)
+  }
   
   # Check if batch has completed processing
   if (batch_status$status != "completed") {

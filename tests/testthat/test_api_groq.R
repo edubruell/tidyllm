@@ -79,3 +79,43 @@ test_that("groq returns expected response", {
     expect_equal(rl_info$tokens_remaining, 249969.0)
   },simplify = FALSE)
 })
+
+test_that("fetch_groq_batch passes request options to check_groq_batch", {
+  captured <- NULL
+  local_mocked_bindings(
+    check_groq_batch = function(...) {
+      captured <<- list(...)
+      tibble::tibble(status = "in_progress")
+    }
+  )
+  withr::local_envvar(GROQ_API_KEY = "DUMMY_KEY_FOR_TESTING")
+  llms <- list(a = llm_message("Hello"))
+
+  expect_error(
+    fetch_groq_batch(llms,
+                     .batch_id = "batch_123",
+                     .api_url = "https://example.com/",
+                     .max_tries = 5,
+                     .timeout = 120),
+    "not completed"
+  )
+  expect_equal(captured$.batch_id, "batch_123")
+  expect_equal(captured$.api_url, "https://example.com/")
+  expect_equal(captured$.max_tries, 5)
+  expect_equal(captured$.timeout, 120)
+})
+
+test_that("fetch_groq_batch dry runs without network calls", {
+  local_mocked_bindings(
+    perform_generic_request = function(...) stop("network call")
+  )
+  llms <- list(a = llm_message("Hello"))
+
+  request <- fetch_groq_batch(llms,
+                              .batch_id = "batch_123",
+                              .api_url = "https://example.com/",
+                              .dry_run = TRUE)
+
+  expect_s3_class(request, "httr2_request")
+  expect_equal(request$url, "https://example.com/openai/v1/batches/batch_123")
+})

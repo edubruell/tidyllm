@@ -186,3 +186,39 @@ test_that("mistral batch lines carry .min_tokens as min_tokens", {
   parsed <- jsonlite::fromJSON(jsonl_lines[[1]])
   expect_equal(parsed$body$min_tokens, 5)
 })
+
+test_that("fetch_mistral_batch passes request options to check_mistral_batch", {
+  captured <- NULL
+  local_mocked_bindings(
+    check_mistral_batch = function(...) {
+      captured <<- list(...)
+      tibble::tibble(status = "RUNNING")
+    }
+  )
+  llms <- list(a = llm_message("Hello"))
+
+  expect_error(
+    fetch_mistral_batch(llms,
+                        .batch_id = "batch_123",
+                        .max_tries = 5,
+                        .timeout = 120),
+    "not completed"
+  )
+  expect_equal(captured$.batch_id, "batch_123")
+  expect_equal(captured$.max_tries, 5)
+  expect_equal(captured$.timeout, 120)
+})
+
+test_that("fetch_mistral_batch dry runs without network calls", {
+  local_mocked_bindings(
+    perform_generic_request = function(...) stop("network call")
+  )
+  llms <- list(a = llm_message("Hello"))
+
+  request <- fetch_mistral_batch(llms,
+                                 .batch_id = "batch_123",
+                                 .dry_run = TRUE)
+
+  expect_s3_class(request, "httr2_request")
+  expect_equal(request$url, "https://api.mistral.ai/v1/batch/jobs/batch_123")
+})

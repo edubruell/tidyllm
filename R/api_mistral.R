@@ -879,7 +879,16 @@ fetch_mistral_batch <- function(.llms,
   }
   
   #Get batch infos
-  batch_info <- check_mistral_batch(.batch_id = .batch_id)
+  batch_info <- check_mistral_batch(.batch_id = .batch_id,
+                                    .dry_run = .dry_run,
+                                    .max_tries = .max_tries,
+                                    .timeout = .timeout)
+  
+  # If .dry_run is TRUE, return the request object for inspection
+  if (.dry_run) {
+    return(batch_info)
+  }
+  
   # Check if batch has completed processing
   if (batch_info$status != "SUCCESS") {
     stop("Batch processing has not completed yet. Please check again later.")
